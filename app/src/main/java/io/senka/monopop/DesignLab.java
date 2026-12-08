@@ -3,6 +3,9 @@ package io.senka.monopop;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -23,6 +26,16 @@ public final class DesignLab extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        render();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        render();
+    }
+
+    private void render() {
         String key = getIntent().getStringExtra("widget");
         if (Widgets.index(key) < 0) key = "clock";
         String mode = getIntent().getStringExtra("mode");
@@ -60,13 +73,35 @@ public final class DesignLab extends Activity {
             }
         }
         setContentView(scroll);
+        if (getIntent().getBooleanExtra("export", false)) {
+            final LinearLayout gallery = list;
+            gallery.post(() -> {
+                try {
+                    int width = getResources().getDisplayMetrics().widthPixels;
+                    gallery.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                    gallery.layout(0, 0, width, gallery.getMeasuredHeight());
+                    Bitmap bitmap = Bitmap.createBitmap(width, gallery.getMeasuredHeight(), Bitmap.Config.ARGB_8888);
+                    Canvas canvas = new Canvas(bitmap);
+                    canvas.drawColor(0xff151517);
+                    gallery.draw(canvas);
+                    java.io.File file = new java.io.File(getExternalFilesDir(null), "design-lab.png");
+                    try (java.io.FileOutputStream stream = new java.io.FileOutputStream(file)) {
+                        if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) throw new java.io.IOException("PNG export failed");
+                    }
+                    bitmap.recycle();
+                } catch (Exception error) {
+                    android.util.Log.e("DesignLab", "Gallery export failed", error);
+                }
+            });
+        }
     }
 
     private static final class LabContext extends android.content.ContextWrapper {
         private final android.content.SharedPreferences preferences;
         LabContext(Context base, String mode, String scenario) {
             super(base);
-            preferences = new LabPreferences(base.getSharedPreferences("design-lab", MODE_PRIVATE), mode, scenario);
+            preferences = new LabPreferences(mode, scenario);
         }
         @Override public android.content.SharedPreferences getSharedPreferences(String name, int mode) {
             return "monopop".equals(name) ? preferences : super.getSharedPreferences(name, mode);
@@ -74,34 +109,40 @@ public final class DesignLab extends Activity {
     }
 
     private static final class LabPreferences implements android.content.SharedPreferences {
-        private final android.content.SharedPreferences base;
         private final String mode, scenario;
-        LabPreferences(android.content.SharedPreferences base, String mode, String scenario) {
-            this.base = base; this.mode = mode; this.scenario = scenario;
+        LabPreferences(String mode, String scenario) {
+            this.mode = mode; this.scenario = scenario;
         }
         @Override public String getString(String key, String fallback) {
             if ("mode".equals(key)) return mode;
             if ("theme".equals(key)) return "light".equals(scenario) ? "light" : "dark";
             if ("note".equals(key)) return "empty".equals(scenario) ? "" : "long".equals(scenario) ? "Очень длинная строка для проверки усечения текста виджета MonoPop" : "Идеи на неделю";
+            if ("tasks".equals(key)) return "empty".equals(scenario) ? "" : "long".equals(scenario) ? "Подготовить очень подробный отчёт о работе приложения\nПрочитать длинную главу документации" : "Подготовить отчёт\nПрочитать главу";
+            if ("deadline_name".equals(key)) return "long".equals(scenario) ? "Очень длинное название события MonoPop" : "Событие";
             if ("weather_value".equals(key)) return "boundary".equals(scenario) ? "−99°" : "−3°";
             if ("weather_desc".equals(key)) return "Облачно";
             if ("shortcut_name".equals(key) || key.startsWith("shortcut_name_")) return "long".equals(scenario) ? "Очень длинное название приложения" : "Приложение";
-            return base.getString(key, fallback);
+            return fallback;
         }
         @Override public int getInt(String key, int fallback) {
             if ("counter".equals(key)) return "boundary".equals(scenario) ? Integer.MAX_VALUE : "empty".equals(scenario) ? 0 : 12;
             if ("water".equals(key)) return "boundary".equals(scenario) ? 2000 : "empty".equals(scenario) ? 0 : 1250;
             if ("accent".equals(key)) return Color.parseColor(Design.PALETTES[0]);
-            return base.getInt(key, fallback);
+            return fallback;
         }
-        @Override public long getLong(String key, long fallback) { return base.getLong(key, fallback); }
-        @Override public boolean getBoolean(String key, boolean fallback) { return base.getBoolean(key, fallback); }
-        @Override public float getFloat(String key, float fallback) { return base.getFloat(key, fallback); }
-        @Override public boolean contains(String key) { return base.contains(key); }
-        @Override public java.util.Map<String, ?> getAll() { return base.getAll(); }
-        @Override public java.util.Set<String> getStringSet(String key, java.util.Set<String> fallback) { return base.getStringSet(key, fallback); }
+        @Override public long getLong(String key, long fallback) {
+            if ("water_day".equals(key)) return Data.today();
+            if ("deadline".equals(key)) return "empty".equals(scenario) ? 0 : System.currentTimeMillis() + ("boundary".equals(scenario) ? 86400000L : 7 * 86400000L);
+            if ("focus_left".equals(key)) return "boundary".equals(scenario) ? 0 : 1500000L;
+            return fallback;
+        }
+        @Override public boolean getBoolean(String key, boolean fallback) { return fallback; }
+        @Override public float getFloat(String key, float fallback) { return fallback; }
+        @Override public boolean contains(String key) { return false; }
+        @Override public java.util.Map<String, ?> getAll() { return java.util.Collections.emptyMap(); }
+        @Override public java.util.Set<String> getStringSet(String key, java.util.Set<String> fallback) { return fallback; }
         @Override public Editor edit() { throw new UnsupportedOperationException("Gallery data is read-only"); }
-        @Override public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener listener) { base.registerOnSharedPreferenceChangeListener(listener); }
-        @Override public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener listener) { base.unregisterOnSharedPreferenceChangeListener(listener); }
+        @Override public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener listener) { }
+        @Override public void unregisterOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener listener) { }
     }
 }
