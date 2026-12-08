@@ -85,10 +85,13 @@ public final class DesignLab extends Activity {
                     Canvas canvas = new Canvas(bitmap);
                     canvas.drawColor(0xff151517);
                     gallery.draw(canvas);
-                    java.io.File file = new java.io.File(getExternalFilesDir(null), "design-lab.png");
-                    try (java.io.FileOutputStream stream = new java.io.FileOutputStream(file)) {
+                    java.io.File directory = getExternalFilesDir(null);
+                    java.io.File pending = new java.io.File(directory, "design-lab.tmp");
+                    java.io.File file = new java.io.File(directory, "design-lab.png");
+                    try (java.io.FileOutputStream stream = new java.io.FileOutputStream(pending)) {
                         if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) throw new java.io.IOException("PNG export failed");
                     }
+                    if (!pending.renameTo(file)) throw new java.io.IOException("PNG rename failed");
                     bitmap.recycle();
                 } catch (Exception error) {
                     android.util.Log.e("DesignLab", "Gallery export failed", error);
