@@ -60,6 +60,7 @@ jobs:
       - name: Check KVM access
         run: |
           ls -l /dev/kvm
+          sudo chmod 666 /dev/kvm
           test -r /dev/kvm && test -w /dev/kvm
       - name: Instrumented widget rendering on Android 35
         uses: reactivecircus/android-emulator-runner@v2
