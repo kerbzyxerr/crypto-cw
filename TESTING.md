@@ -9,7 +9,7 @@ python3 tools/check.py
 ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest
 ```
 
-Unit tests check catalog invariants. Instrumented tests inflate every widget through production `RemoteViews` at nine sizes. These tests require a booted Android device. The Design Lab is launched with `adb shell am start -n io.senka.monopop/.DesignLab --es widget clock --es mode Graphite --es scenario sample`. Values for `widget` follow `Widgets.KEYS`. Scenarios include `sample`, `empty`, `long`, `boundary` and `light`.
+Unit tests check catalog invariants. Instrumented tests inflate every widget through production `RemoteViews` at nine sizes. These tests require a booted Android device. The Design Lab is launched with `adb shell am start -n io.senka.monopop/.DesignLab --es widget clock --es mode Graphite --es scenario sample`. Values for `widget` follow `Widgets.KEYS`. Scenarios include `sample`, `empty`, `long`, `boundary` and `light`. Run `tools/capture-design-lab.sh` on a booted emulator to write a capture manifest, launch logs and PNG screenshots for every widget, palette and scenario to `app/build/reports/design-lab/`. Each PNG shows the nine size presets.
 
 ## CI and signing
 
