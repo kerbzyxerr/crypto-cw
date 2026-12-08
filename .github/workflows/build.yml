@@ -75,8 +75,8 @@ jobs:
           script: |
             adb shell getprop sys.boot_completed
             mkdir -p app/build/reports/ci
-            ./gradlew --no-daemon :app:connectedDebugAndroidTest 2>&1 | tee app/build/reports/ci/emulator-gradle.log
-            tools/capture-design-lab.sh 2>&1 | tee app/build/reports/ci/capture.log
+            bash -o pipefail -c './gradlew --no-daemon :app:connectedDebugAndroidTest 2>&1 | tee app/build/reports/ci/emulator-gradle.log'
+            bash -o pipefail -c 'tools/capture-design-lab.sh 2>&1 | tee app/build/reports/ci/capture.log'
       - name: Upload emulator evidence
         if: always()
         uses: actions/upload-artifact@v4
