@@ -59,9 +59,9 @@ public final class CoreEngineTest {
     @Test public void planReportsInvalidGeometryButAllowsDeclaredOverlay() {
         List<RenderPlan.Element> items=new ArrayList<>();
         items.add(new RenderPlan.Element("a","text",0,0,50,12,1,"TextPrimary","Text",1,"none",null,
-            1,"", "a",12,10,500,1,0,0));
+            1,null, "a",12,10,500,1,0,0));
         items.add(new RenderPlan.Element("b","text",10,0,50,12,2,"TextPrimary","Text",1,"none",null,
-            1,"", "b",12,10,500,1,0,0));
+            1,null, "b",12,10,500,1,0,0));
         RenderPlan plan=new RenderPlan(60,40,"clock","clock.bold","compact",items);
         assertTrue(LayoutValidator.validate(plan,null).toString().contains("overlap"));
         items.clear();items.add(new RenderPlan.Element("bad","interaction",-2,0,20,20,0,"Transparent","InteractiveSurface",
