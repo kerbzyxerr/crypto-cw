@@ -42,8 +42,9 @@ public final class DesignLab extends Activity {
         if (mode == null) mode = "Graphite";
         String scenario = getIntent().getStringExtra("scenario");
         if (scenario == null) scenario = "sample";
+        int style = getIntent().getIntExtra("style", 0);
         // Gallery data lives in an isolated preference file and context.
-        Context preview = new LabContext(this, mode, scenario);
+        Context preview = new LabContext(this, mode, scenario, style);
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(0xff151517);
         LinearLayout list = new LinearLayout(this);
@@ -52,7 +53,7 @@ public final class DesignLab extends Activity {
         scroll.addView(list);
         for (int i = 0; i < SIZES.length; i++) {
             TextView label = new TextView(this);
-            label.setText(Widgets.LABELS[Widgets.index(key)] + "  " + SIZE_LABELS[i] + "  " + mode + "  " + scenario);
+            label.setText(Widgets.LABELS[Widgets.index(key)] + "  " + SIZE_LABELS[i] + "  " + mode + "  " + scenario + ("clock".equals(key) ? "  " + ClockFace.STYLES[Math.floorMod(style, ClockFace.STYLES.length)] : ""));
             label.setTextColor(Color.WHITE);
             label.setTextSize(15);
             list.addView(label);
@@ -100,11 +101,11 @@ public final class DesignLab extends Activity {
         }
     }
 
-    private static final class LabContext extends android.content.ContextWrapper {
+    static final class LabContext extends android.content.ContextWrapper {
         private final android.content.SharedPreferences preferences;
-        LabContext(Context base, String mode, String scenario) {
+        LabContext(Context base, String mode, String scenario, int style) {
             super(base);
-            preferences = new LabPreferences(mode, scenario);
+            preferences = new LabPreferences(mode, scenario, style);
         }
         @Override public android.content.SharedPreferences getSharedPreferences(String name, int mode) {
             return "monopop".equals(name) ? preferences : super.getSharedPreferences(name, mode);
@@ -112,9 +113,9 @@ public final class DesignLab extends Activity {
     }
 
     private static final class LabPreferences implements android.content.SharedPreferences {
-        private final String mode, scenario;
-        LabPreferences(String mode, String scenario) {
-            this.mode = mode; this.scenario = scenario;
+        private final String mode, scenario; private final int style;
+        LabPreferences(String mode, String scenario, int style) {
+            this.mode = mode; this.scenario = scenario; this.style = style;
         }
         @Override public String getString(String key, String fallback) {
             if ("mode".equals(key)) return mode;
@@ -128,6 +129,7 @@ public final class DesignLab extends Activity {
             return fallback;
         }
         @Override public int getInt(String key, int fallback) {
+            if (key.startsWith("clock_style")) return style;
             if ("counter".equals(key)) return "boundary".equals(scenario) ? Integer.MAX_VALUE : "empty".equals(scenario) ? 0 : 12;
             if ("water".equals(key)) return "boundary".equals(scenario) ? 2000 : "empty".equals(scenario) ? 0 : 1250;
             if ("accent".equals(key)) return Color.parseColor(Design.PALETTES[0]);

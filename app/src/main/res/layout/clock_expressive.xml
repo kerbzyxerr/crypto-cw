@@ -1,0 +1,20 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/clock_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/clock_canvas" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <TextClock android:id="@+id/clock_live" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
+        android:format12Hour="h:mm" android:format24Hour="HH:mm" android:includeFontPadding="false" android:fontFamily="sans-serif-black" android:maxLines="1" />
+    <TextClock android:id="@+id/clock_condensed" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
+        android:format12Hour="h:mm" android:format24Hour="HH:mm" android:includeFontPadding="false" android:fontFamily="sans-serif-condensed" android:maxLines="1" android:visibility="gone" />
+    <TextClock android:id="@+id/clock_editorial" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center"
+        android:format12Hour="h:mm" android:format24Hour="HH:mm" android:includeFontPadding="false" android:fontFamily="serif" android:maxLines="1" android:visibility="gone" />
+    <TextClock android:id="@+id/clock_hour" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="top"
+        android:gravity="center" android:format12Hour="h" android:format24Hour="HH" android:includeFontPadding="false" android:fontFamily="sans-serif-black" android:visibility="gone" />
+    <TextClock android:id="@+id/clock_minute" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom"
+        android:gravity="center" android:format12Hour="mm" android:format24Hour="mm" android:includeFontPadding="false" android:fontFamily="sans-serif-medium" android:visibility="gone" />
+    <LinearLayout android:id="@+id/clock_split" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="horizontal" android:visibility="gone">
+        <TextClock android:id="@+id/clock_split_hour" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center"
+            android:format12Hour="h" android:format24Hour="HH" android:includeFontPadding="false" android:fontFamily="sans-serif-black" />
+        <TextClock android:id="@+id/clock_split_minute" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:gravity="center"
+            android:format12Hour="mm" android:format24Hour="mm" android:includeFontPadding="false" android:fontFamily="sans-serif-medium" />
+    </LinearLayout>
+</FrameLayout>
