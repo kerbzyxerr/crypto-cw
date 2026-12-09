@@ -1,1 +1,6 @@
-<resources><string name="app_name">MonoPop</string></resources>
+<resources><string name="app_name">MonoPop</string>
+<string name="appearance">Внешний вид</string><string name="appearance_instance">Экземпляр #%1$d</string>
+<string name="appearance_global">Глобальные настройки</string><string name="appearance_family">Настройки семейства</string>
+<string name="appearance_reset">Сбросить наследование</string><string name="opacity_outer">Внешняя поверхность</string>
+<string name="opacity_inner">Внутренние поверхности</string><string name="opacity_interactive">Интерактивные поверхности</string>
+</resources>

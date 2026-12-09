@@ -12,7 +12,7 @@ public final class MonoPopApp extends Application {
         try {
             getSystemService(WallpaperManager.class).addOnColorsChangedListener((colors, which) -> {
                 if ((which & WallpaperManager.FLAG_SYSTEM) != 0)
-                    new Thread(() -> Widgets.refreshAll(getApplicationContext()), "wallpaper-widgets").start();
+                    new Thread(() -> HarmonyEngine.refreshIfChanged(getApplicationContext()), "wallpaper-widgets").start();
             }, new Handler(Looper.getMainLooper()));
         } catch (RuntimeException ignored) { /* Wallpaper colors are unavailable; Design uses its fallback. */ }
     }

@@ -20,6 +20,8 @@ import java.util.TimeZone;
 final class ClockFace {
     static final String[] STYLES = {"Bold", "Offset", "Condensed", "Soft Dial", "Bare Dial", "Cushion",
         "Split", "Outline", "Capsule", "Orbit", "Editorial", "Stack"};
+    static final String[] IDS = {"clock.bold","clock.offset","clock.condensed","clock.soft_dial","clock.bare_dial",
+        "clock.cushion","clock.split","clock.outline","clock.capsule","clock.orbit","clock.editorial","clock.stack"};
     static final int COMPACT = 0, WIDE = 1, TALL = 2;
 
     static int composition(int w, int h) {
@@ -28,17 +30,23 @@ final class ClockFace {
 
     static int selected(Context context, int id) {
         android.content.SharedPreferences prefs = Design.prefs(context);
-        return Math.floorMod(prefs.getInt("clock_style_" + id, prefs.getInt("clock_style", 0)), STYLES.length);
+        String design = WidgetAppearance.resolve(context,"clock",id).designId;
+        for(int i=0;i<IDS.length;i++)if(IDS[i].equals(design)){
+            if(id<0&&i==0)return Math.floorMod(prefs.getInt("clock_style",0),STYLES.length);
+            return i;
+        }
+        return 0;
     }
+    static String stableId(int index){return IDS[Math.floorMod(index,IDS.length)];}
 
     static RemoteViews build(Context context, int id, int w, int h) {
         int style = selected(context, id);
         Design design = new Design(context, id);
         RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.clock_expressive);
         rv.setImageViewBitmap(R.id.clock_canvas, bitmap(context, design, style, w, h,
-            Design.prefs(context).getBoolean("clock_date_" + id, true),
-            Design.prefs(context).getBoolean("clock_progress_" + id, true),
-            Design.prefs(context).getString("clock_zone_" + id, "")));
+            WidgetAppearance.flag(context,"clock",id,"clock_date",true),
+            WidgetAppearance.flag(context,"clock",id,"clock_progress",true),
+            WidgetAppearance.setting(context,"clock",id,"clock_zone","")));
         Widgets.click(rv, R.id.clock_root, context, id, "clock", "open");
         int[] digital = {R.id.clock_live, R.id.clock_condensed, R.id.clock_editorial,
             R.id.clock_hour, R.id.clock_minute, R.id.clock_split};

@@ -18,6 +18,7 @@ public final class MediaWatcher extends NotificationListenerService {
     private final MediaSessionManager.OnActiveSessionsChangedListener listener = sessions -> refresh();
     private final Runnable task = () -> refresh();
     static List<MediaController> sessions(Context c) {
+        if(DesignLab.scenario(c)!=null)return Collections.emptyList();
         try { return c.getSystemService(MediaSessionManager.class).getActiveSessions(new ComponentName(c, MediaWatcher.class)); }
         catch (RuntimeException e) { return Collections.emptyList(); }
     }
