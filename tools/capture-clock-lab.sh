@@ -7,7 +7,6 @@ mkdir -p "$output"
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 : > "$output/captures.tsv"
 for mode in Graphite Harmony; do
-  tiles=()
   for style in {0..11}; do
     name="${mode}-${style}"
     adb shell am force-stop io.senka.monopop
@@ -18,11 +17,9 @@ for mode in Graphite Harmony; do
       sleep 1
     done
     test -s "$output/$name.png"
-    convert "$output/$name.png" -resize 300x "$output/$name-tile.png"
-    tiles+=("$output/$name-tile.png")
     printf '%s\t%s\t%s\n' "$mode" "$style" "$name.png" >> "$output/captures.tsv"
   done
-  montage "${tiles[@]}" -tile 4x3 -geometry +8+8 -background '#151517' "$output/${mode}-contact-sheet.png"
+  java -Djava.awt.headless=true tools/ClockContactSheet.java "$output" "$mode"
 done
 python3 - "$output" <<'PY'
 import csv, pathlib, struct, sys
