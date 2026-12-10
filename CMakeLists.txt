@@ -11,6 +11,7 @@ endfunction()
 
 add_library(cw_crypto STATIC
     crypto/cipher.cpp
+    crypto/magenta.cpp
     crypto/rc6.cpp
 )
 target_include_directories(cw_crypto PUBLIC "${PROJECT_SOURCE_DIR}")
