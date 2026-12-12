@@ -15,6 +15,7 @@ add_library(cw_crypto STATIC
     common/crypto.cpp
     crypto/cipher.cpp
     crypto/container.cpp
+    crypto/file.cpp
     crypto/magenta.cpp
     crypto/rc6.cpp
 )
