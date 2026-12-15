@@ -1,3 +1,4 @@
+#include "common/crypto.hpp"
 #include "common/http.hpp"
 #include "common/io.hpp"
 #include "database.hpp"
@@ -5,12 +6,14 @@
 #include <iostream>
 #include <stdexcept>
 #include <sys/stat.h>
+#include <unordered_map>
 
 namespace {
 
 class Server {
     const fs::path root_;
     Database database_;
+    std::unordered_map<std::string, sqlite3_int64> sessions_;
 
     static void send(evhttp_request* request, int code, const char* type,
                      const void* data, std::size_t size) {
@@ -34,7 +37,55 @@ class Server {
         send_json(request, code, json.get());
     }
 
+    void authenticate(evhttp_request* request, bool registration) {
+        auto* input = evhttp_request_get_input_buffer(request);
+        if (evbuffer_get_length(input) > 2048) {
+            message(request, 413, "Слишком большой запрос");
+            return;
+        }
+        const auto body = parse_json(buffer_bytes(input));
+        const auto login = get_string(body.get(), "login");
+        const auto password = get_string(body.get(), "password");
+        if (!valid_name(login) || login.size() > 64 || password.empty() || password.size() > 128 ||
+            password.find('\0') != std::string::npos)
+            throw std::invalid_argument("Некорректный логин или пароль");
+
+        if (registration) {
+            if (database_.add(login, password))
+                message(request, 201, "Пользователь зарегистрирован");
+            else
+                message(request, 409, "Логин уже занят");
+            return;
+        }
+        const auto user = database_.login(login, password);
+        if (!user) {
+            message(request, 401, "Неверный логин или пароль");
+            return;
+        }
+
+        // A new login replaces the previous session for this account.
+        std::erase_if(sessions_, [&](const auto& entry) { return entry.second == *user; });
+        std::array<Byte, 32> secret{};
+        std::string token;
+        do {
+            random_fill(secret);
+            token = hex(secret);
+        } while (!sessions_.emplace(token, *user).second);
+        auto response = json_object_ptr();
+        set_string(response.get(), "token", token);
+        send_json(request, 200, response.get());
+    }
+
     void handle(evhttp_request* request) {
+        const auto method = evhttp_request_get_command(request);
+        const std::string_view uri = evhttp_request_get_uri(request);
+        if (uri == "/register" || uri == "/login") {
+            if (method == EVHTTP_REQ_POST)
+                authenticate(request, uri == "/register");
+            else
+                message(request, 405, "Ожидается POST");
+            return;
+        }
         message(request, 404, "Маршрут не найден");
     }
 
