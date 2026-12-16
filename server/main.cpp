@@ -1,6 +1,7 @@
 #include "common/crypto.hpp"
 #include "common/http.hpp"
 #include "common/io.hpp"
+#include "crypto/container.hpp"
 #include "database.hpp"
 #include <cerrno>
 #include <iostream>
@@ -76,6 +77,51 @@ class Server {
         send_json(request, 200, response.get());
     }
 
+    static void list_files(evhttp_request* request, const fs::path& directory) {
+        Json files(json_object_new_array(), json_object_put);
+        for (const auto& entry : fs::directory_iterator(directory)) {
+            const auto name = entry.path().filename().string();
+            if (!valid_name(name) || !fs::is_regular_file(entry.symlink_status()))
+                continue;
+            auto file = json_object_ptr();
+            set_string(file.get(), "path", "/" + name);
+            json_object_object_add(file.get(), "size_bytes", json_object_new_uint64(entry.file_size()));
+            json_object_array_add(files.get(), file.release());
+        }
+        send_json(request, 200, files.get());
+    }
+
+    static void file_request(evhttp_request* request, evhttp_cmd_type method, const fs::path& path) {
+        const auto status = fs::symlink_status(path);
+        if (method == EVHTTP_REQ_PUT) {
+            if (fs::exists(status)) {
+                message(request, 409, "Файл с таким именем уже существует");
+                return;
+            }
+            const auto body = buffer_bytes(evhttp_request_get_input_buffer(request));
+            if (!valid_container(body))
+                message(request, 400, "Некорректный формат контейнера");
+            else if (save_new_file(path, body))
+                message(request, 201, "Файл сохранён");
+            else
+                message(request, 409, "Файл с таким именем уже существует");
+            return;
+        }
+        if (!fs::is_regular_file(status)) {
+            message(request, 404, "Файл не найден");
+            return;
+        }
+        if (method == EVHTTP_REQ_GET) {
+            const auto data = read_file(path, max_body_size);
+            send(request, 200, "application/octet-stream", data.data(), data.size());
+        } else {
+            if (fs::remove(path))
+                message(request, 200, "Файл удалён");
+            else
+                message(request, 404, "Файл не найден");
+        }
+    }
+
     void handle(evhttp_request* request) {
         const auto method = evhttp_request_get_command(request);
         const std::string_view uri = evhttp_request_get_uri(request);
@@ -86,7 +132,40 @@ class Server {
                 message(request, 405, "Ожидается POST");
             return;
         }
-        message(request, 404, "Маршрут не найден");
+        if (uri != "/files" && !uri.starts_with("/files/")) {
+            message(request, 404, "Маршрут не найден");
+            return;
+        }
+        constexpr std::string_view prefix = "Bearer ";
+        const char* header = evhttp_find_header(evhttp_request_get_input_headers(request), "Authorization");
+        const std::string_view authorization = header ? header : "";
+        const auto session = authorization.starts_with(prefix)
+            ? sessions_.find(std::string(authorization.substr(prefix.size()))) : sessions_.end();
+        if (session == sessions_.end()) {
+            message(request, 401, "Требуется авторизация");
+            return;
+        }
+
+        const auto directory = root_ / "files" / std::to_string(session->second);
+        fs::create_directories(directory);
+        if (!fs::is_directory(fs::symlink_status(directory)))
+            throw std::runtime_error("Некорректный каталог пользователя");
+        if (uri == "/files") {
+            if (method == EVHTTP_REQ_GET)
+                list_files(request, directory);
+            else
+                message(request, 405, "Ожидается GET");
+            return;
+        }
+
+        const auto name = uri.substr(std::string_view("/files/").size());
+        if (!valid_name(name))
+            throw std::invalid_argument("Некорректное имя файла");
+        if (method != EVHTTP_REQ_PUT && method != EVHTTP_REQ_GET && method != EVHTTP_REQ_DELETE) {
+            message(request, 405, "Ожидается PUT, GET или DELETE");
+            return;
+        }
+        file_request(request, method, directory / name);
     }
 
 public:
